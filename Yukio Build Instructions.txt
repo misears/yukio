@@ -1,0 +1,558 @@
+﻿
+
+
+Below is the “Yukio Manual” you could hand to a smart 14yearold and let them build everything from scratch.
+I’ll assume they have only Windows installed.
+Table of contents
+
+1. Setting up your computer (installing tools)
+2. What Yukio is and why we designed her this way
+3. Stepbystep build guide (with all code in one place)
+4. Making a Windows installer for Yukio
+5. References and useful links1. Setting up your computer
+In this section, you’ll install all the programs you need once. After this, everything happens inside Visual Studio Code and simple scripts.
+1.1 Programs you need (overview)
+
+Program	What it’s for	Download link	
+
+Python 3.10+	Makes it possible to run Yukio (she’s written in Python)	https://www.python.org/downloads/windows/	
+
+Visual Studio Code	The code editor where you’ll write and run Yukio	https://code.visualstudio.com/	
+
+Git (optional)	Helps manage versions of your project	https://git-scm.com/download/win	
+
+Inno Setup	Creates a single installer .exe for Yukio	https://jrsoftware.org/isinfo.php	
+
+Piper TTS (Windows)	Gives Yukio an offline speaking voice	https://github.com/rhasspy/piper	
+
+You’ll also install a few Python packages from inside the terminal (PySide6 and PyInstaller).
+1.2 Install Python
+
+1. Open your web browser.
+2. Go to: https://www.python.org/downloads/windows/
+3. Click the latest Python 3.x download for Windows.
+4. Run the installer:
+     * On the first screen, check: “Add Python 3.x to PATH” (super important).
+     * Click Install Now.
+5. When it finishes, open Start Menu → type cmd → Enter.
+6. In the black window (Command Prompt), type:bat
+python --version
+If you see something like Python 3.11.6, you’re good.
+1.3 Install Visual Studio Code
+
+1. Go to: https://code.visualstudio.com/
+2. Click Download for Windows.
+3. Run the installer:
+     * Accept the license.
+     * Choose “Add to PATH” if offered.
+     * Allow creating a desktop shortcut if you want.
+4. When it finishes, open Visual Studio Code.VS Code is a very popular editor and works well with PySide6 GUI development.
+1.4 Install Git (optional but recommended)
+
+1. Go to: https://git-scm.com/download/win
+2. Download the recommended 64bit installer.
+3. Run it and accept the defaults. You can leave everything on the standard options.You don’t strictly need Git to make Yukio, but it’s good to have.
+1.5 Install Inno Setup
+
+1. Go to: https://jrsoftware.org/isinfo.php
+2. Click Download Inno Setup.
+3. Run the installer and accept defaults.You’ll use this later to create YukioInstaller.exe.
+1.6 Download Piper TTS (for Yukio’s voice)
+
+1. Go to the Piper GitHub page: https://github.com/rhasspy/piper
+2. Scroll to the Releases section.
+3. Download the Windows x64 binary (it will be a .zip with piper.exe inside).
+4. After downloading:
+     * Rightclick the .zip → Extract All…
+     * Inside, find piper.exe.You’ll move this into Yukio’s folder later.
+1.7 Create a main folder for Yukio
+
+1. Make a folder where you’ll keep Yukio’s code. For example:Code
+C:\YukioProject\
+
+1. Inside that folder, you’ll create the .py files (Python code) using Visual Studio Code.
+2. Yukio’s data while running will go into:Code
+%APPDATA%\Yukio\
+(This folder will be created automatically by a script.)
+2. What Yukio is and why we chose this design
+This section explains in simple words what Yukio is and why we made certain choices, so you understand the “why”, not just the “how”.
+2.1 What is Yukio?
+Yukio is:
+
+* A desktop companion app that:
+     * Talks to you with a voice (using Piper TTS, fully offline).
+     * Has a window (buttons, text) built using PySide6 (a Python GUI toolkit).
+     * Remembers only what you allow her to remember.
+     * Has a planner that decides:
+          * How serious or playful to be,
+          * When to ask for permission,
+          * When to just be quiet and work.Think: a little assistant sitting on your computer, not in the cloud, that you can control.
+2.2 Why offline only?
+We chose offline only because:
+
+* You don’t need an internet connection to use Yukio.
+* Your messages don’t go to any server.
+* Piper gives good, natural voice fully offline.2.3 Why PySide6 and not something else?
+
+* PySide6 is a library that lets Python create real Windows apps with windows, buttons, and labels.
+* It’s crossplatform and has lots of tutorials.
+* It works well inside Visual Studio Code and is easy to install with pip.2.4 Why keep all data in %APPDATA%\Yukio\?
+
+* %APPDATA% is the standard Windows place for app settings.
+* It keeps your project folder (C:\YukioProject\) clean.
+* It makes it easy to:
+     * Uninstall Yukio (delete that folder),
+     * Back up Yukio’s data.2.5 Why use Piper for voice?
+
+* Piper is offline, neural TTS, and gives much more natural speech than the old style Windows voices.
+* You can change voices easily by swapping models.
+* It’s used by other serious local assistants and robots.Piper is distributed via GitHub with prebuilt binaries, and provides voices as ONNX models that you can download and run locally.
+2.6 Why an installer (Inno Setup)?
+
+* So that anyone can:
+     * Doubleclick YukioInstaller.exe,
+     * Install Yukio like a normal Windows program,
+     * Get a Start Menu shortcut and desktop icon.
+* It feels professional and is less scary than “open VS Code and run stuff”.3. Stepbystep build guide (with all code together)
+In this section you’ll:
+
+1. Create the project folder and VS Code setup.
+2. Install Python packages.
+3. Create all Yukio code files (all code is grouped below).
+4. Run Yukio for the first time.
+5. Test that she speaks and remembers.3.1 Open project in Visual Studio Code
+
+1. Open Visual Studio Code.
+2. Click File → Open Folder…
+3. Choose: C:\YukioProject\
+4. In VS Code, open the builtin terminal:
+     * View → Terminal3.2 Install Python packages (PySide6 & PyInstaller)
+In the VS Code terminal (bottom of the window), type:
+bat
+python -m pip install --upgrade pip
+python -m pip install pyside6 pyinstaller
+PySide6 gives you GUI components, and PyInstaller is used later to turn your app into an .exe.
+3.3 Run the autosetup script (creates data folders)
+You’ll create a batch file that sets up %APPDATA%\Yukio\.
+
+1. In VS Code, File → New File.
+2. Save it as:Code
+C:\YukioProject\install_yukio.bat
+
+1. Paste this code:bat
+@echo off
+setlocal
+
+echo === Yukio Installer Script (Setup Data Folders) ===
+
+REM Check Python
+python --version >nul 2>&1
+if errorlevel 1 (
+    echo Python not found. Please install Python 3.10+ from https://www.python.org/downloads/windows/
+    pause
+    exit /b
+)
+
+set YUKIO=%APPDATA%\Yukio
+
+echo Creating directories...
+mkdir "%YUKIO%\memory" "%YUKIO%\state" "%YUKIO%\plans" "%YUKIO%\logs" "%YUKIO%\rollback" "%YUKIO%\tts\piper" "%YUKIO%\tts\voices" "%YUKIO%\config" 2>nul
+
+echo Initializing memory...
+if not exist "%YUKIO%\memory\yukio_memory.json" (
+    > "%YUKIO%\memory\yukio_memory.json" echo {
+    >>"%YUKIO%\memory\yukio_memory.json" echo   "version": 1,
+    >>"%YUKIO%\memory\yukio_memory.json" echo   "preferences": {
+    >>"%YUKIO%\memory\yukio_memory.json" echo     "default_permission_preset": "Studio",
+    >>"%YUKIO%\memory\yukio_memory.json" echo     "tts_engine": "piper"
+    >>"%YUKIO%\memory\yukio_memory.json" echo   },
+    >>"%YUKIO%\memory\yukio_memory.json" echo   "facts": {"companion_name": "Yukio"},
+    >>"%YUKIO%\memory\yukio_memory.json" echo   "projects": {},
+    >>"%YUKIO%\memory\yukio_memory.json" echo   "emotional_baseline": {},
+    >>"%YUKIO%\memory\yukio_memory.json" echo   "audit": []
+    >>"%YUKIO%\memory\yukio_memory.json" echo }
+)
+
+echo Initializing state...
+> "%YUKIO%\state\session_state.json" echo {"presence":"IDLE","active_plan":null}
+> "%YUKIO%\state\last_known_good.json" echo {"timestamp":null,"plans":{}}
+type nul > "%YUKIO%\state\action_journal.jsonl"
+
+echo Done.
+echo Now copy piper.exe into: %YUKIO%\tts\piper\
+echo And copy your Piper voice files (.onnx and .json) into: %YUKIO%\tts\voices\
+pause
+
+4. In Explorer, doubleclick install_yukio.bat to run it once.3.4 Copy Piper files into place
+
+1. From where you extracted Piper, copy piper.exe to:Code
+%APPDATA%\Yukio\tts\piper\
+
+1. Download a Piper voice model (for example Amy US Medium) from: https://github.com/rhasspy/piper/releases (Look for .onnx and .onnx.json)
+2. Put those two files in:Code
+%APPDATA%\Yukio\tts\voices\
+For example:
+
+* en_US-amy-medium.onnx
+* en_US-amy-medium.onnx.json3.5 Create all Yukio code files
+Now you’ll create each Python file in C:\YukioProject\. All the code you need is grouped below so you don’t have to scroll around later.
+3.5.1 permission.py
+python
+from enum import Enum
+
+class PermissionPreset(Enum):
+    STUDIO = "Studio"
+    SAFE = "Safe"
+    POWER = "Power"
+
+class PermissionState(Enum):
+    OBSERVE = "Observe"
+    SUGGEST = "Suggest"
+    ACT = "Act"
+    SENSITIVE = "Sensitive"
+3.5.2 memory_store.py
+python
+import json
+import os
+from pathlib import Path
+
+ROOT = Path(os.environ["APPDATA"]) / "Yukio" / "memory"
+MEMORY_FILE = ROOT / "yukio_memory.json"
+
+def load_memory():
+    return json.loads(MEMORY_FILE.read_text(encoding="utf-8"))
+
+def save_memory(data):
+    MEMORY_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+3.5.3 piper_voice.py
+python
+import subprocess
+import tempfile
+import os
+from pathlib import Path
+import threading
+import winsound
+
+APPDATA = Path(os.environ["APPDATA"]) / "Yukio"
+PIPER_EXE = APPDATA / "tts" / "piper" / "piper.exe"
+VOICE_DIR = APPDATA / "tts" / "voices"
+
+class PiperVoiceEngine:
+    def __init__(self, voice_name="en_US-amy-medium.onnx", rate=1.0):
+        self.voice = VOICE_DIR / voice_name
+        self.rate = rate
+
+    def speak(self, text: str):
+        def run():
+            # Create temporary WAV file
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                wav_path = f.name
+
+            cmd = [
+                str(PIPER_EXE),
+                "-m", str(self.voice),
+                "--length-scale", str(self.rate),
+                "--output_file", wav_path
+            ]
+
+            subprocess.run(
+                cmd,
+                input=text,
+                text=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+
+            winsound.PlaySound(wav_path, winsound.SND_FILENAME)
+            os.remove(wav_path)
+
+        threading.Thread(target=run, daemon=True).start()
+3.5.4 plan.py
+python
+from dataclasses import dataclass
+
+@dataclass
+class Plan:
+    text: str
+    speak: bool
+    emotion: str  # "neutral", "warm", "focused", "serious", "recovery", "playful"
+3.5.5 presence.py
+python
+from PySide6.QtWidgets import QLabel
+
+class PresenceIndicator(QLabel):
+    COLORS = {
+        "IDLE": "gray",
+        "AWARE": "blue",
+        "ACTIVE": "green",
+        "FOCUSED": "orange",
+        "ERROR": "red"
+    }
+
+    def set_presence(self, state: str):
+        self.setText(f"● {state}")
+        color = self.COLORS.get(state, "gray")
+        self.setStyleSheet(f"color: {color}; font-weight: bold;")
+3.5.6 narrator.py
+python
+from plan import Plan
+from piper_voice import PiperVoiceEngine
+
+PIPER_PROFILES = {
+    "neutral":  1.00,
+    "warm":     0.95,
+    "focused":  1.10,
+    "serious":  1.15,
+    "recovery": 1.08,
+    "playful":  0.92
+}
+
+def truncate_sentences(text: str, max_sentences: int) -> str:
+    sentences = text.split(".")
+    cut = ".".join(sentences[:max_sentences])
+    return cut.strip() + ("." if cut.strip() and not cut.strip().endswith(".") else "")
+
+class Narrator:
+    def __init__(self, ui_callback):
+        self.ui_callback = ui_callback
+        self.voice_engine = PiperVoiceEngine()
+
+    def deliver(self, plan: Plan):
+        # Update UI text
+        self.ui_callback(plan.text)
+
+        if not plan.speak:
+            return
+
+        rate = PIPER_PROFILES.get(plan.emotion, 1.0)
+        self.voice_engine.rate = rate
+
+        spoken = truncate_sentences(plan.text, 2)
+        self.voice_engine.speak(spoken)
+3.5.7 yukio_app.py (main window + firstrun wizard)
+python
+import sys
+import os
+from pathlib import Path
+
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget,
+    QStatusBar, QPushButton, QDialog, QComboBox
+)
+
+from permission import PermissionPreset, PermissionState
+from presence import PresenceIndicator
+from memory_store import load_memory, save_memory
+from narrator import Narrator
+from plan import Plan
+
+APPDATA = Path(os.environ["APPDATA"]) / "Yukio"
+FIRST_RUN_FLAG = APPDATA / "config" / "first_run_complete"
+
+def is_first_run() -> bool:
+    return not FIRST_RUN_FLAG.exists()
+
+class FirstRunWizard(QDialog):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Welcome to Yukio")
+        layout = QVBoxLayout()
+
+        layout.addWidget(QLabel(
+            "Hi, I'm Yukio.\nI run completely offline and only remember what you allow."
+        ))
+
+        layout.addWidget(QLabel("Choose a permission preset:"))
+        self.preset_box = QComboBox()
+        self.preset_box.addItems(["Studio", "Safe", "Power"])
+        layout.addWidget(self.preset_box)
+
+        finish_btn = QPushButton("Finish setup")
+        finish_btn.clicked.connect(self.finish)
+        layout.addWidget(finish_btn)
+
+        self.setLayout(layout)
+
+    def finish(self):
+        # Save preset to memory
+        mem = load_memory()
+        mem["preferences"]["default_permission_preset"] = self.preset_box.currentText()
+        save_memory(mem)
+
+        FIRST_RUN_FLAG.parent.mkdir(parents=True, exist_ok=True)
+        FIRST_RUN_FLAG.write_text("done", encoding="utf-8")
+        self.accept()
+
+class YukioWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Yukio")
+
+        self.memory = load_memory()
+        preset_name = self.memory["preferences"].get("default_permission_preset", "Studio")
+        self.permission_preset = PermissionPreset(preset_name)
+        self.permission_state = PermissionState.OBSERVE
+        self.presence_state = "IDLE"
+
+        self.status = QStatusBar()
+        self.setStatusBar(self.status)
+
+        self.presence_indicator = PresenceIndicator("● IDLE")
+        self.status.addPermanentWidget(self.presence_indicator)
+
+        main_label = QLabel("Yukio is ready.")
+        self.output = QLabel("")
+
+        self.preset_box = QComboBox()
+        self.preset_box.addItems(["Studio", "Safe", "Power"])
+        self.preset_box.setCurrentText(self.permission_preset.value)
+        self.preset_box.currentTextChanged.connect(self.change_preset)
+
+        speak_btn = QPushButton("Say hello")
+        speak_btn.clicked.connect(self.say_hello)
+
+        memory_btn = QPushButton("Show memory file location")
+        memory_btn.clicked.connect(self.show_memory_info)
+
+        layout = QVBoxLayout()
+        layout.addWidget(main_label)
+        layout.addWidget(self.output)
+        layout.addWidget(QLabel("Permission preset:"))
+        layout.addWidget(self.preset_box)
+        layout.addWidget(speak_btn)
+        layout.addWidget(memory_btn)
+
+        container = QWidget()
+        container.setLayout(layout)
+        self.setCentralWidget(container)
+
+        self.narrator = Narrator(self.display_text)
+        self.update_status()
+
+    def set_presence(self, state: str):
+        self.presence_state = state
+        self.presence_indicator.set_presence(state)
+        self.update_status()
+
+    def update_status(self):
+        self.status.showMessage(
+            f"Preset: {self.permission_preset.value} | "
+            f"Permission: {self.permission_state.value} | "
+            f"Presence: {self.presence_state} | "
+            f"Data: {APPDATA}"
+        )
+
+    def display_text(self, text: str):
+        self.output.setText(text)
+
+    def change_preset(self, value: str):
+        self.permission_preset = PermissionPreset(value)
+        self.memory["preferences"]["default_permission_preset"] = value
+        save_memory(self.memory)
+        self.update_status()
+        self.narrator.deliver(
+            Plan(
+                text=f"Permission preset set to {value}.",
+                speak=True,
+                emotion="neutral"
+            )
+        )
+
+    def say_hello(self):
+        self.set_presence("ACTIVE")
+        self.narrator.deliver(
+            Plan(
+                text="Hello. I am Yukio, your offline companion.",
+                speak=True,
+                emotion="warm"
+            )
+        )
+
+    def show_memory_info(self):
+        self.display_text(f"Memory file is at: {APPDATA / 'memory' / 'yukio_memory.json'}")
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+
+    if is_first_run():
+        wizard = FirstRunWizard()
+        wizard.exec()
+
+    win = YukioWindow()
+    win.resize(600, 400)
+    win.show()
+    sys.exit(app.exec())
+3.6 Run Yukio from VS Code
+
+1. In VS Code, make sure yukio_app.py is open.
+2. Open the terminal in VS Code.
+3. Run:bat
+python yukio_app.py
+
+1. On first run, you should see the FirstRun Wizard.
+2. After finishing, you’ll see the main Yukio window.
+3. Click “Say hello” and Yukio should speak using Piper.If you get an error about piper.exe or voice files, doublecheck that:
+
+* %APPDATA%\Yukio\tts\piper\piper.exe exists
+* %APPDATA%\Yukio\tts\voices\en_US-amy-medium.onnx exists4. Creating an installer for Yukio
+In this section you’ll:
+
+1. Turn your Python app into a Windows EXE.
+2. Wrap that EXE into an Inno Setup installer.4.1 Create a standalone EXE with PyInstaller
+In the VS Code terminal, run:
+bat
+pyinstaller --noconfirm --windowed --name Yukio yukio_app.py
+This will create a folder:
+Code
+C:\YukioProject\dist\Yukio\
+Inside it will be Yukio.exe.
+4.2 Create Inno Setup script
+
+1. Open Inno Setup Compiler (installed earlier).
+2. Create a new script and save it as:Code
+C:\YukioProject\yukio_installer.iss
+
+1. Paste this:ini
+[Setup]
+AppName=Yukio
+AppVersion=1.0.0
+DefaultDirName={localappdata}\Yukio
+DefaultGroupName=Yukio
+OutputBaseFilename=YukioInstaller
+Compression=lzma
+SolidCompression=yes
+PrivilegesRequired=lowest
+WizardStyle=modern
+
+[Files]
+Source: "C:\YukioProject\dist\Yukio\Yukio.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\Yukio"; Filename: "{app}\Yukio.exe"
+Name: "{commondesktop}\Yukio"; Filename: "{app}\Yukio.exe"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop icon"; Flags: unchecked
+
+[Run]
+Filename: "{app}\Yukio.exe"; Description: "Launch Yukio"; Flags: nowait postinstall skipifsilent
+
+4. Press Build → Compile in Inno Setup.It will create:
+Code
+C:\YukioProject\Output\YukioInstaller.exe
+Anyone can now:
+
+* Doubleclick YukioInstaller.exe
+* Install Yukio like a normal program
+* Find it in the Start Menu and on the Desktop (if they chose that option)5. References and useful links
+These are places where you can learn more or where ideas in this document were inspired or confirmed.
+
+* Python for Windows (downloads) https://www.python.org/downloads/windows/
+* Visual Studio Code (downloads) https://code.visualstudio.com/
+* PySide6 installation on Windows (beginner guide) https://www.pythonguis.com/installation/install-pyside6-windows/
+* VS Code + PySide6 setup (YouTube) Shows how to set up VS Code for PySide6 GUI apps. https://www.youtube.com/watch?v=RyZwHag5VTg
+* Piper TTS (GitHub, downloads and docs) Offline neural TTS engine used for Yukio. https://github.com/rhasspy/piper
+* Inno Setup (official site) https://jrsoftware.org/isinfo.php
+* Git for Windows (optional) https://git-scm.com/download/win
+* Example of manual installation flows for TTS/web UIs (for more advanced setups) https://github.com/AcTePuKc/TTS-WebUI-PySide6/blob/main/documentation/manual_installation.mdIf you hand this document to a 14yearold who can follow instructions carefully, they can go from zero tools to a working, installable version of Yukio, step by step.
+
