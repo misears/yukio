@@ -2,6 +2,12 @@ import os
 import sys
 from pathlib import Path
 
+
+if sys.version_info < (3, 10):
+    raise RuntimeError(
+        f"Yukio requires Python 3.10 or newer. Detected: {sys.version.split()[0]}"
+    )
+
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,

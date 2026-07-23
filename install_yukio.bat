@@ -1,15 +1,46 @@
 @echo off
-setlocal
+setlocal EnableExtensions
 
 echo === Yukio Installer Script (Setup Data Folders) ===
 
-REM Check Python
-python --version >nul 2>&1
-if errorlevel 1 (
-    echo Python not found. Please install Python 3.10+ from https://www.python.org/downloads/windows/
-    pause
-    exit /b
+REM Check Python (requires Python 3.10+)
+set "PYTHON_CMD="
+set "PY_MAJOR="
+set "PY_MINOR="
+
+for /f "tokens=1,2" %%A in ('python -c "import sys; print(sys.version_info[0], sys.version_info[1])" 2^>nul') do (
+    set "PY_MAJOR=%%A"
+    set "PY_MINOR=%%B"
+    set "PYTHON_CMD=python"
 )
+
+if not defined PYTHON_CMD (
+    for /f "tokens=1,2" %%A in ('py -3 -c "import sys; print(sys.version_info[0], sys.version_info[1])" 2^>nul') do (
+        set "PY_MAJOR=%%A"
+        set "PY_MINOR=%%B"
+        set "PYTHON_CMD=py -3"
+    )
+)
+
+if not defined PYTHON_CMD (
+    echo Python 3.10+ not found. Please install Python 3.10 or newer from https://www.python.org/downloads/windows/
+    pause
+    exit /b 1
+)
+
+if %PY_MAJOR% LSS 3 (
+    echo Detected Python %PY_MAJOR%.%PY_MINOR%. Yukio requires Python 3.10 or newer.
+    pause
+    exit /b 1
+)
+
+if %PY_MAJOR% EQU 3 if %PY_MINOR% LSS 10 (
+    echo Detected Python %PY_MAJOR%.%PY_MINOR%. Yukio requires Python 3.10 or newer.
+    pause
+    exit /b 1
+)
+
+echo Using Python %PY_MAJOR%.%PY_MINOR% via %PYTHON_CMD%
 
 set YUKIO=%APPDATA%\Yukio
 
